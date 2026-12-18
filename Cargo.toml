@@ -9,7 +9,7 @@ members = [
 
 [workspace.package]
 authors = ["Jonathon Cobb"]
-version = "0.1.8"
+version = "0.1.9"
 
 [workspace.dependencies]
 anstream = "1.0"
