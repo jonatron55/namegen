@@ -1,25 +1,21 @@
 mod tokenizer;
 
-use std::{
-    borrow::Cow,
-    collections::HashMap,
-    io::{Write, stdout},
-};
-
+use indexmap::IndexMap;
 use rand::{Rng, RngExt};
+use smol_str::SmolStr;
 
 use crate::generator::{Constraints, Error, Generator, MAX_REJECTIONS, Result};
 
 pub use tokenizer::Tokenizer;
 
-type FreqMap = HashMap<Option<String>, i32>;
+type FreqMap = IndexMap<Option<SmolStr>, i32>;
 
 /// Maximum length of generated string to prevent infinite loops in cyclic or near-cyclic models.
 pub const MAX_LEN: usize = 64;
 
 pub struct Markov {
     id: Option<String>,
-    freqs: HashMap<Option<String>, FreqMap>,
+    freqs: IndexMap<Option<SmolStr>, FreqMap>,
     target_min: Option<usize>,
     target_max: Option<usize>,
     reject: Vec<String>,
@@ -44,19 +40,19 @@ impl Markov {
         tokenizer: Tokenizer,
         uniform: bool,
     ) -> Self {
-        let mut freqs = HashMap::new();
+        let mut freqs: IndexMap<Option<SmolStr>, FreqMap> = IndexMap::new();
 
         for word in data {
             let mut tokens = tokenizer.tokenize(word.as_ref()).into_iter();
             let mut token = None;
             loop {
                 let next = tokens.next();
+                let freq = freqs.entry(token.map(|s| SmolStr::new(s))).or_insert_with(IndexMap::new);
 
-                let freq = freqs.entry(token.map(str::to_string)).or_insert_with(HashMap::new);
                 if uniform {
-                    freq.entry(next.map(str::to_string)).or_insert(1);
+                    freq.entry(next.map(|s| SmolStr::new(s))).or_insert(1);
                 } else {
-                    *freq.entry(next.map(str::to_string)).or_insert(0) += 1;
+                    *freq.entry(next.map(|s| SmolStr::new(s))).or_insert(0) += 1;
                 }
 
                 token = next;
@@ -124,7 +120,7 @@ impl Markov {
 impl Generator for Markov {
     fn generate(&self, rand: &mut dyn Rng, constraints: &dyn Constraints) -> Result<Vec<String>> {
         let mut name = String::new();
-        let mut token: Option<String> = None;
+        let mut token: &Option<SmolStr> = &None;
         let mut attempt = 0;
 
         let hint_tokens = if let Some(id) = self.id.as_deref()
@@ -148,7 +144,7 @@ impl Generator for Markov {
                     return Ok(vec![name]);
                 }
 
-                let freq = self.freqs.get(&token).unwrap();
+                let freq = self.freqs.get(token).unwrap();
 
                 // Stop if we hit the cutoff length and there's a valid halt option
                 if let Some(target_max) = self.target_max
@@ -159,49 +155,35 @@ impl Generator for Markov {
                 }
 
                 // If we're under the target length and there are some valid continuations,
-                // remove the halt option to avoid early termination
-                let mut freq = if let Some(target_min) = self.target_min
-                    && name.len() < target_min
-                    && freq.keys().any(|k| k.is_some())
-                {
-                    let mut freq = freq.clone();
-                    freq.remove(&None);
-                    Cow::Owned(freq)
-                } else {
-                    Cow::Borrowed(freq)
+                // exclude the halt option to avoid early termination
+                let skip_halt = self.target_min.is_some_and(|target_min| name.len() < target_min)
+                    && freq.keys().any(|k| k.is_some());
+
+                let hint_token = hint_tokens.next();
+
+                let candidates = || {
+                    freq.iter().filter(move |(k, _)| match k {
+                        None => !skip_halt,
+                        Some(k) => hint_token.is_none_or(|h| k.starts_with(h)),
+                    })
                 };
 
-                if let Some(hint_token) = hint_tokens.next() {
-                    let mut filtered = HashMap::new();
-                    for (k, v) in freq.iter() {
-                        if let Some(k) = k {
-                            if k.starts_with(hint_token) {
-                                filtered.insert(Some(k.clone()), *v);
-                            }
-                        } else {
-                            filtered.insert(None, *v);
-                        }
-                    }
+                let total: i32 = candidates().map(|(_, count)| count).sum();
 
-                    if filtered.is_empty() {
-                        // If the constraint leads us to a dead end, reject and try again.
-                        attempt += 1;
-                        break 'inner;
-                    } else {
-                        freq = Cow::Owned(filtered);
-                    }
-                };
+                if total == 0 {
+                    // If the constraint leads us to a dead end, reject and try again.
+                    attempt += 1;
+                    break 'inner;
+                }
 
-                let total: i32 = freq.values().sum();
                 let mut roll: i32 = rand.random_range(0..total);
 
-                for (next, count) in freq.iter() {
+                for (next, count) in candidates() {
                     roll -= count;
                     if roll < 0 {
-                        if let Some(next) = next {
-                            stdout().flush().unwrap();
-                            name.push_str(next);
-                            token = Some(next.to_string());
+                        if let Some(next_str) = next {
+                            name.push_str(next_str);
+                            token = next;
                             break;
                         } else {
                             if self.reject.contains(&name) {
@@ -220,7 +202,7 @@ impl Generator for Markov {
             }
 
             name.clear();
-            token = None;
+            token = &None;
         }
     }
 

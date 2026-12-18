@@ -20,4 +20,3 @@ path = "src/tengwar.rs"
 itertools.workspace = true
 lazy_static.workspace = true
 unicode-normalization.workspace = true
-xml.workspace = true

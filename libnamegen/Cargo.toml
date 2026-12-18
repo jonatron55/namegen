@@ -5,9 +5,11 @@ version.workspace = true
 edition = "2024"
 
 [dependencies]
+indexmap.workspace = true
 itertools.workspace = true
 lazy_static.workspace = true
 rand.workspace = true
 regex.workspace = true
+smol_str.workspace = true
 thiserror.workspace = true
 xml.workspace = true
