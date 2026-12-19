@@ -12,6 +12,6 @@ impl Constraints for HashMap<String, String> {
 
 impl Constraints for HashMap<&str, &str> {
     fn get(&self, id: &str) -> Option<&str> {
-        self.get(id).map(|s| *s)
+        self.get(id).copied()
     }
 }

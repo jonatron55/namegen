@@ -181,7 +181,7 @@ fn main() -> ExitCode {
     // guess on the file extension. If it's not clear from the extension, we'll
     // peek at the start of the file later for an XML signature.
     let buffer: Box<dyn Read> = if let Some(path) = args.config.as_deref() {
-        let file = match File::open(&path) {
+        let file = match File::open(path) {
             Ok(file) => file,
             Err(err) => {
                 eprintln!("{ERROR}Error:{ERROR:#} {PATH}{}:{PATH:#} {}", path.display(), err);
@@ -197,7 +197,7 @@ fn main() -> ExitCode {
     let mut reader = BufReader::new(buffer);
 
     let source_type = if let Some(ref path) = args.config {
-        match ConfigSourceType::guess(&path, &mut reader) {
+        match ConfigSourceType::guess(path, &mut reader) {
             Ok(source_type) => source_type,
             Err(err) => {
                 eprintln!("{ERROR}Error:{ERROR:#} {PATH}{}:{PATH:#} {}", path.display(), err);
@@ -230,7 +230,7 @@ fn main() -> ExitCode {
     if args.beautify {
         let tmp = path.with_extension("tmp");
 
-        let mut output = match OpenOptions::new().write(true).create(true).open(&tmp) {
+        let mut output = match OpenOptions::new().write(true).create(true).truncate(true).open(&tmp) {
             Ok(file) => file,
             Err(err) => {
                 eprintln!("{ERROR}Error:{ERROR:#} {PATH}{}:{PATH:#} {}", path.display(), err);

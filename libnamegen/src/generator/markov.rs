@@ -47,12 +47,12 @@ impl Markov {
             let mut token = None;
             loop {
                 let next = tokens.next();
-                let freq = freqs.entry(token.map(|s| SmolStr::new(s))).or_insert_with(IndexMap::new);
+                let freq = freqs.entry(token.map(SmolStr::new)).or_default();
 
                 if uniform {
-                    freq.entry(next.map(|s| SmolStr::new(s))).or_insert(1);
+                    freq.entry(next.map(SmolStr::new)).or_insert(1);
                 } else {
-                    *freq.entry(next.map(|s| SmolStr::new(s))).or_insert(0) += 1;
+                    *freq.entry(next.map(SmolStr::new)).or_insert(0) += 1;
                 }
 
                 token = next;
@@ -69,7 +69,7 @@ impl Markov {
             target_min,
             target_max,
             reject: reject.into_iter().map(|s| s.to_string()).collect(),
-            tokenizer: tokenizer,
+            tokenizer,
         }
     }
 

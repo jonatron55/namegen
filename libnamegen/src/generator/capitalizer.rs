@@ -51,6 +51,6 @@ impl Generator for Capitalizer {
 
         self.subpart
             .generate(rand, constraints)
-            .and_then(|vec| Ok(vec.into_iter().map(|s| self.capitalize(s)).collect()))
+            .map(|vec| vec.into_iter().map(|s| self.capitalize(s)).collect())
     }
 }

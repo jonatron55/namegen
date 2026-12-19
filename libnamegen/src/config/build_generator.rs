@@ -43,13 +43,14 @@ impl BuildGenerator for GeneratorConfig {
                 let mut reject = reject.clone();
 
                 if *reject_training {
-                    reject.extend_from_slice(&data);
+                    reject.extend_from_slice(data);
+                    reject.sort_unstable();
                     reject.dedup();
                 }
 
                 Box::new(Markov::train(
                     id.clone(),
-                    &data,
+                    data,
                     *target_min,
                     *target_max,
                     reject,

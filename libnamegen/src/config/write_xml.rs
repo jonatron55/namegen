@@ -87,7 +87,7 @@ impl WriteXml for GeneratorConfig {
                     ev = ev.attr(ATTR_ID, id);
                 }
 
-                if sep.len() > 0 {
+                if !sep.is_empty() {
                     writer.write(ev.attr(ATTR_SEP, &sep))?;
                 } else {
                     writer.write(ev)?;
@@ -97,7 +97,7 @@ impl WriteXml for GeneratorConfig {
                     subpart.write_xml(writer, indent + 2)?;
                 }
 
-                if reject.len() > 0 {
+                if !reject.is_empty() {
                     reject.sort_unstable();
                     reject.dedup();
                     writer.write(XmlEvent::start_element(ELEM_REJECT))?;
@@ -185,11 +185,11 @@ impl WriteXml for GeneratorConfig {
 
                             for rank in classes.keys().sorted_unstable().rev() {
                                 let class = &classes[rank];
-                                if class.len() > 0 {
+                                if !class.is_empty() {
                                     writer.write(
                                         XmlEvent::start_element(ELEM_CLASS).attr(ATTR_RANK, &(rank + 1).to_string()),
                                     )?;
-                                    writer.write(XmlEvent::characters(&class))?;
+                                    writer.write(XmlEvent::characters(class))?;
                                     writer.write(XmlEvent::end_element())?;
                                 }
                             }
@@ -199,7 +199,7 @@ impl WriteXml for GeneratorConfig {
                     }
                 }
 
-                if reject.len() > 0 {
+                if !reject.is_empty() {
                     writer.write(XmlEvent::start_element(ELEM_REJECT))?;
                     write_indented_lines(&reject, indent + 4, writer)?;
                     writer.write(XmlEvent::end_element())?;
@@ -224,7 +224,7 @@ impl WriteXml for GeneratorConfig {
                 base.write_xml(writer, indent + 2)?;
 
                 for (regex, config) in cases {
-                    writer.write(XmlEvent::start_element(ELEM_CASE).attr(ATTR_EXPR, &regex.as_str()))?;
+                    writer.write(XmlEvent::start_element(ELEM_CASE).attr(ATTR_EXPR, regex.as_str()))?;
                     config.write_xml(writer, indent + 4)?;
                     writer.write(XmlEvent::end_element())?;
                 }
@@ -324,7 +324,7 @@ fn write_indented_lines(
 
     for word in words {
         let word = word.as_ref();
-        if line.len() > 0 && line.len() + word.len() + 1 > WRAP_WIDTH {
+        if !line.is_empty() && line.len() + word.len() + 1 > WRAP_WIDTH {
             writer.write(XmlEvent::characters(&line))?;
             writer.write(XmlEvent::characters("\n"))?;
             writer.write(XmlEvent::characters(&indent_str))?;

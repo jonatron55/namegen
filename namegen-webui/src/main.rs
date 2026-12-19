@@ -63,9 +63,9 @@ fn App() -> impl IntoView {
     let constraint_values = RwSignal::new_local(HashMap::<String, String>::new());
 
     _ = Effect::new({
-        let config = config.clone();
-        let generator = generator.clone();
-        let constraint_values = constraint_values.clone();
+        let config = config;
+        let generator = generator;
+        let constraint_values = constraint_values;
         move || {
             generator.set_value(config.get().build_generator());
             constraint_values.set(HashMap::new());
@@ -134,7 +134,7 @@ fn App() -> impl IntoView {
             }} <Toolbar config on_config_loaded />
             <OutputPanel
                 started=move || interval_handle.with(|h| h.is_some())
-                names=names.clone()
+                names
                 on_generate_single=move || generate.run(1)
                 on_generate_all=move || generate.run(MAX_NAMES)
                 on_start=move || start_continuous.run(())

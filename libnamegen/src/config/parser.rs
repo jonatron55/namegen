@@ -1,3 +1,5 @@
+#![allow(clippy::result_large_err)]
+
 use std::{
     collections::{HashMap, HashSet},
     io::{Error as IoError, Read},
@@ -187,29 +189,26 @@ pub fn from_xml<R: Read>(reader: &mut EventReader<R>) -> Result<GeneratorConfig>
                         }
                     }
 
-                    loop {
-                        let event = reader.next()?;
+                    let event = reader.next()?;
 
-                        match event {
-                            XmlEvent::EndElement { name } if name.local_name == ELEM_PARAM => {
-                                if let Some(id) = &id {
-                                    if arg_display_names.insert(id.clone(), take(&mut display_name)).is_some() {
-                                        return Err(Error::DuplicateParameter {
-                                            id: id.clone(),
-                                            position: reader.position(),
-                                        });
-                                    }
-                                    break;
-                                } else {
-                                    return Err(Error::MissingAttribute(ATTR_ID.to_string()));
+                    match event {
+                        XmlEvent::EndElement { name } if name.local_name == ELEM_PARAM => {
+                            if let Some(id) = &id {
+                                if arg_display_names.insert(id.clone(), take(&mut display_name)).is_some() {
+                                    return Err(Error::DuplicateParameter {
+                                        id: id.clone(),
+                                        position: reader.position(),
+                                    });
                                 }
+                            } else {
+                                return Err(Error::MissingAttribute(ATTR_ID.to_string()));
                             }
-                            other => {
-                                return Err(Error::UnexpectedEvent {
-                                    event: other,
-                                    position: reader.position(),
-                                });
-                            }
+                        }
+                        other => {
+                            return Err(Error::UnexpectedEvent {
+                                event: other,
+                                position: reader.position(),
+                            });
                         }
                     }
                 }
@@ -217,7 +216,7 @@ pub fn from_xml<R: Read>(reader: &mut EventReader<R>) -> Result<GeneratorConfig>
                     description.push_str(&data);
                 }
                 XmlEvent::Whitespace(_) => {
-                    description.push_str(" ");
+                    description.push(' ');
                 }
                 XmlEvent::EndElement { name } if name.local_name == ELEM_DESCRIPTION => {
                     break;
@@ -494,7 +493,7 @@ fn inner_from_xml<R: Read>(
                             });
                         }
 
-                        for attr in attributes {
+                        if let Some(attr) = attributes.first() {
                             return Err(Error::UnexpectedAttribute {
                                 name: attr.name.local_name.clone(),
                                 position: reader.position(),
@@ -619,18 +618,14 @@ fn inner_from_xml<R: Read>(
                 }
             }
 
-            loop {
-                match reader.next()? {
-                    XmlEvent::EndElement { name } if name.local_name == ELEM_LITERAL => {
-                        return Ok(Box::new(GeneratorConfig::Literal { id, text: literal }));
-                    }
-                    other => {
-                        return Err(Error::UnexpectedEvent {
-                            event: other,
-                            position: reader.position(),
-                        });
-                    }
+            match reader.next()? {
+                XmlEvent::EndElement { name } if name.local_name == ELEM_LITERAL => {
+                    Ok(Box::new(GeneratorConfig::Literal { id, text: literal }))
                 }
+                other => Err(Error::UnexpectedEvent {
+                    event: other,
+                    position: reader.position(),
+                }),
             }
         }
 
@@ -903,28 +898,24 @@ fn inner_from_xml<R: Read>(
                 }
             }
 
-            loop {
-                let event = reader.next()?;
+            let event = reader.next()?;
 
-                match event {
-                    XmlEvent::EndElement { name } if name.local_name == ELEM_NUMBER => {
-                        if min > max {
-                            return Err(Error::InvalidValue {
-                                attribute: ATTR_MIN.to_string(),
-                                value: min.to_string(),
-                                position: reader.position(),
-                            });
-                        }
-
-                        return Ok(Box::new(GeneratorConfig::Numberer { id, min, max, style }));
-                    }
-                    other => {
-                        return Err(Error::UnexpectedEvent {
-                            event: other,
+            match event {
+                XmlEvent::EndElement { name } if name.local_name == ELEM_NUMBER => {
+                    if min > max {
+                        return Err(Error::InvalidValue {
+                            attribute: ATTR_MIN.to_string(),
+                            value: min.to_string(),
                             position: reader.position(),
                         });
                     }
+
+                    Ok(Box::new(GeneratorConfig::Numberer { id, min, max, style }))
                 }
+                other => Err(Error::UnexpectedEvent {
+                    event: other,
+                    position: reader.position(),
+                }),
             }
         }
 
@@ -995,12 +986,10 @@ fn inner_from_xml<R: Read>(
             }
         }
 
-        other => {
-            return Err(Error::UnexpectedEvent {
-                event: other.clone(),
-                position: reader.position(),
-            });
-        }
+        other => Err(Error::UnexpectedEvent {
+            event: other.clone(),
+            position: reader.position(),
+        }),
     }
 }
 
@@ -1088,7 +1077,7 @@ fn parse_tokenizer<R: Read>(
         }
 
         ELEM_SSP_TOKENIZER => {
-            for attr in attributes {
+            if let Some(attr) = attributes.first() {
                 return Err(Error::UnexpectedAttribute {
                     name: attr.name.local_name.clone(),
                     position: reader.position(),

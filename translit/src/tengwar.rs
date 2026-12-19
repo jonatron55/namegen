@@ -205,7 +205,7 @@ fn match_glyph(
             if let Some((_, turned)) = last_silme {
                 result.push(*turned);
                 *last_silme = None;
-            } else if let Some(_) = last_tengwa {
+            } else if last_tengwa.is_some() {
                 *last_tengwa = None;
             } else if *tetha == '\u{E055}' || *tetha == '\u{E048}' || *tetha == '\u{E042}' {
                 result.push(LONG_CARRIER);

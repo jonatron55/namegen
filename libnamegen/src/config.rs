@@ -12,12 +12,12 @@ use std::{
 
 use regex::Regex;
 use thiserror::Error as ThisError;
-use xml::{ParserConfig as XmlParserConfig, writer::Error as XmlWriteError};
+use xml::{writer::Error as XmlWriteError, ParserConfig as XmlParserConfig};
 
 pub use build_generator::BuildGenerator;
 pub use into_generator::IntoGenerator;
-pub use parser::Error as ParseError;
 use parser::from_xml;
+pub use parser::Error as ParseError;
 pub use write_xml::WriteXml;
 
 use crate::generator::{CapitalizerMode, NumberStyle, Tokenizer};
@@ -103,11 +103,14 @@ pub enum GeneratorConfig {
 }
 
 impl GeneratorConfig {
+    #[allow(clippy::result_large_err)]
     pub fn read(reader: impl Read, src_type: ConfigSourceType) -> Result<GeneratorConfig, ParseError> {
         match src_type {
             ConfigSourceType::PlainText => {
                 let text = io::read_to_string(reader)?;
                 let mut data: Vec<String> = text.split_whitespace().map(|s| s.to_string()).collect();
+
+                data.sort_unstable();
                 data.dedup();
 
                 Ok(GeneratorConfig::Description {

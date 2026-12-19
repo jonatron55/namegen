@@ -40,6 +40,7 @@ impl IntoGenerator for GeneratorConfig {
             } => {
                 if reject_training {
                     reject.extend_from_slice(&data);
+                    reject.sort_unstable();
                     reject.dedup();
                 }
 
